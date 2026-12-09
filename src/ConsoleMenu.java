@@ -1,0 +1,303 @@
+import enums.AnimalCondition;
+import enums.IncidentStatus;
+import model.*;
+import service.IncidentManager;
+
+import java.util.ArrayList;
+import java.util.Map;
+import java.util.Scanner;
+
+public class ConsoleMenu {
+
+    private final IncidentManager manager;
+    private final RescueCoordinator coordinator;
+    private final Scanner scanner = new Scanner(System.in);
+    private int reporterCount = 0;
+    private int animalCounter = 0;
+
+    public ConsoleMenu(IncidentManager manager, RescueCoordinator coordinator) {
+        this.manager = manager;
+        this.coordinator = coordinator;
+    }
+
+    public void start() {
+        boolean running = true;
+
+        while (running) {
+            System.out.println();
+            System.out.println("=== Wildlife Rescue System ===");
+            System.out.println("Who is using the system?");
+            System.out.println("1. Rescue Coordinator");
+            System.out.println("2. Rescue Team");
+            System.out.println("3. Reporter");
+            System.out.println("0. Exit");
+
+            int choice = readInt("Choose: ", 0, 3);
+
+            if (choice == 1) {
+                coordinatorMenu();
+            } else if (choice == 2) {
+                teamMenu();
+            } else if (choice == 3) {
+                reporterMenu();
+            } else {
+                running = false;
+            }
+        }
+
+        System.out.println("Goodbye!");
+    }
+
+    private void coordinatorMenu() {
+        boolean back = false;
+
+        while (!back) {
+            System.out.println();
+            System.out.println("--- Rescue Coordinator ---");
+            System.out.println("1. View incidents");
+            System.out.println("2. Search available teams");
+            System.out.println("3. Assign rescue team");
+            System.out.println("4. Register rescue team");
+            System.out.println("5. Generate rescue report");
+            System.out.println("0. Back");
+
+            int choice = readInt("Choose: ", 0, 5);
+
+            try {
+                if (choice == 1) {
+                    viewIncidents();
+                } else if (choice == 2) {
+                    searchTeams();
+                } else if (choice == 3) {
+                    assignTeam();
+                } else if (choice == 4) {
+                    registerTeam();
+                } else if (choice == 5) {
+                    manager.generateReport();
+                    System.out.println("Report generated.");
+                } else {
+                    back = true;
+                }
+            } catch (Exception e) {
+                System.out.printf("Error: %s%n", e.getMessage());
+            }
+        }
+    }
+
+    private void viewIncidents() {
+        ArrayList<Incident> list = manager.getIncidentByPriority();
+
+        if (list == null || list.isEmpty()) {
+            System.out.println("No incidents found.");
+            return;
+        }
+
+        System.out.println("ID | Priority | Status");
+        for (Incident incident : list) {
+            System.out.printf("%s | %s | %s%n",
+                    incident.getId(), incident.getPriorityLevel(), incident.getStatus());
+        }
+    }
+
+    private void searchTeams() {
+        Map<String, ArrayList<RescueTeam>> results = manager.SearchIncident();
+
+        if (results == null || results.isEmpty()) {
+            System.out.println("No reported incidents waiting for a team.");
+            return;
+        }
+
+        for (String incidentId : results.keySet()) {
+            System.out.printf("Incident %s - matching teams:%n", incidentId);
+
+            ArrayList<RescueTeam> teams = results.get(incidentId);
+            if (teams == null || teams.isEmpty()) {
+                System.out.println("  No matching teams.");
+            } else {
+                for (RescueTeam team : teams) {
+                    System.out.printf("  Team %s (workload %d)%n",
+                            team.getId(), team.getCurrentWorkLoad());
+                }
+            }
+        }
+    }
+
+    private void assignTeam() {
+        String incidentId = readText("Incident ID: ");
+        String teamId = readText("Team ID: ");
+
+        manager.assignTeam(incidentId, teamId);
+        System.out.println("Team assigned.");
+    }
+
+    private void registerTeam() {
+        String teamId = readText("Team ID: ");
+        ArrayList<String> members = readList("Members (comma separated): ");
+        ArrayList<String> categories = readList("Animal categories (e.g. Bird,Mammal): ");
+        ArrayList<String> skills = readList("Skills (comma separated): ");
+        int max = readInt("Max simultaneous incidents: ", 1, 20);
+
+        RescueTeam team = new RescueTeam(teamId, members, categories, skills, max);
+        coordinator.registerTeam(team);
+        System.out.println("Team registered.");
+    }
+
+    private void teamMenu() {
+        String teamId = readText("Enter your team ID: ");
+        boolean back = false;
+
+        while (!back) {
+            System.out.println();
+            System.out.printf("--- Rescue Team %s ---%n", teamId);
+            System.out.println("1. Update incident status");
+            System.out.println("0. Back");
+
+            int choice = readInt("Choose: ", 0, 1);
+
+            if (choice == 1) {
+                updateStatus();
+            } else {
+                back = true;
+            }
+        }
+    }
+
+    private void updateStatus() {
+        String incidentId = readText("Incident ID: ");
+
+        System.out.println("New status:");
+        System.out.println("1. IN_PROGRESS");
+        System.out.println("2. COMPLETED");
+        int choice = readInt("Choose: ", 1, 2);
+
+        IncidentStatus status;
+        if (choice == 1) {
+            status = IncidentStatus.IN_PROGRESS;
+        } else {
+            status = IncidentStatus.COMPLETED;
+        }
+
+        try {
+            manager.updateStatus(incidentId, status);
+            System.out.println("Status updated.");
+        } catch (Exception e) {
+            System.out.printf("Error: %s%n", e.getMessage());
+        }
+    }
+
+    private void reporterMenu() {
+        boolean back = false;
+
+        while (!back) {
+            System.out.println();
+            System.out.println("--- Reporter ---");
+            System.out.println("1. Report an incident");
+            System.out.println("0. Back");
+
+            int choice = readInt("Choose: ", 0, 1);
+
+            if (choice == 1) {
+                reportIncident();
+            } else {
+                back = true;
+            }
+        }
+    }
+
+    private void reportIncident() {
+        String name = readText("Your name: ");
+        String contact = readText("Your contact number: ");
+
+        reporterCount++;
+        Reporter reporter = new Reporter(String.format("R%d", reporterCount), name, contact);
+
+        System.out.println("Animal type:");
+        System.out.println("1. Bird");
+        System.out.println("2. Mammal");
+        System.out.println("3. Reptile");
+        int type = readInt("Choose: ", 1, 3);
+
+        String species = readText("Species (e.g. Crow, Dog): ");
+
+        System.out.println("Animal condition:");
+        System.out.println("1. INJURED");
+        System.out.println("2. TRAPPED");
+        System.out.println("3. DISPLACED");
+        System.out.println("4. ABANDONED");
+        int conditionChoice = readInt("Choose: ", 1, 4);
+        AnimalCondition condition = AnimalCondition.values()[conditionChoice - 1];
+
+        animalCounter++;
+        String animalId = String.format("A%d", animalCounter);
+        Animal animal;
+        if (type == 1) {
+            animal = new Bird(animalId, species, condition);
+        } else if (type == 2) {
+            animal = new Mammal(animalId, species, condition);
+        } else {
+            animal = new Reptile(animalId, species, condition);
+        }
+
+        int count = readInt("Number of animals: ", 1, 1000);
+        String location = readText("Location: ");
+        boolean danger = readYesNo("Is there immediate danger? (y/n): ");
+
+        try {
+            Report report = new Report(reporter, animal, count, location, danger);
+            Incident incident = new Incident(report);
+            String incidentId = incident.getId();
+            System.out.println("Incident reported. Please note your ID:");
+            System.out.println(incidentId);
+        } catch (Exception e) {
+            System.out.printf("Could not report incident: %s%n", e.getMessage());
+        }
+    }
+    private String readText(String prompt) {
+        while (true) {
+            System.out.print(prompt);
+            String line = scanner.nextLine().trim();
+            if (!line.isEmpty()) {
+                return line;
+            }
+            System.out.println("This cannot be empty.");
+        }
+    }
+
+    private int readInt(String prompt, int min, int max) {
+        while (true) {
+            System.out.print(prompt);
+            String line = scanner.nextLine().trim();
+            try {
+                int value = Integer.parseInt(line);
+                if (value >= min && value <= max) {
+                    return value;
+                }
+            } catch (NumberFormatException e) {
+            }
+            System.out.printf("Enter a number from %d to %d.%n", min, max);
+        }
+    }
+
+    private boolean readYesNo(String prompt) {
+        while (true) {
+            System.out.print(prompt);
+            String line = scanner.nextLine().trim().toLowerCase();
+            if (line.equals("y") || line.equals("yes")) {
+                return true;
+            }
+            if (line.equals("n") || line.equals("no")) {
+                return false;
+            }
+            System.out.println("Please enter y or n.");
+        }
+    }
+
+    private ArrayList<String> readList(String prompt) {
+        String line = readText(prompt);
+        ArrayList<String> list = new ArrayList<>();
+        for (String part : line.split(",")) {
+            list.add(part.trim());
+        }
+        return list;
+    }
+}
