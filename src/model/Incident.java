@@ -4,6 +4,8 @@ import enums.AnimalCondition;
 import enums.IncidentStatus;
 import enums.PriorityLevel;
 
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 
 public class Incident {
@@ -134,6 +136,45 @@ public class Incident {
         incident.assignedTeamId = part[13];
 
         return incident;
+    }
+    public String getLocation() {
+        return location;
+    }
+
+    public String toReportText() {
+        String requirements = "None";
+        if (!specialRequirements.isEmpty()) {
+            requirements = String.join(", ", specialRequirements);
+        }
+        String level = "Not assessed";
+        if (priorityLevel != null) {
+            level = priorityLevel.name();
+        }
+        String team = "None";
+        if (!assignedTeamId.isEmpty()) {
+            team = assignedTeamId;
+        }
+        String time = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm"));
+
+        String[] lines = {
+                "WILDLIFE RESCUE REPORT",
+                "======================",
+                String.format("Incident ID:          %s", id),
+                String.format("Reported by:          %s (%s)", reporter.getName(), reporter.getContact()),
+                String.format("Animal type:          %s", getAnimalType()),
+                String.format("Species:              %s", animal.getSpecies()),
+                String.format("Condition:            %s", animal.getCondition()),
+                String.format("Number of animals:    %d", animalCount),
+                String.format("Location:             %s", location),
+                String.format("Immediate danger:     %s", immediateDanger),
+                String.format("Special requirements: %s", requirements),
+                String.format("Priority score:       %d", priorityScore),
+                String.format("Priority level:       %s", level),
+                String.format("Assigned team:        %s", team),
+                String.format("Status:               %s", status),
+                String.format("Report created:       %s", time)
+        };
+        return String.join(System.lineSeparator(), lines);
     }
     private static synchronized String generateId() {
         idCounter++;

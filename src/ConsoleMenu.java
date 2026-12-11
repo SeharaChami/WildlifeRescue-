@@ -75,7 +75,7 @@ public class ConsoleMenu {
                 } else if (choice == 4) {
                     registerTeam();
                 } else if (choice == 5) {
-                    manager.generateReport();
+                    generateReport();
                     System.out.println("Report generated.");
                 } else {
                     back = true;
@@ -158,7 +158,7 @@ public class ConsoleMenu {
 
     private void registerTeam() {
         ArrayList<String> members = readList("Members (comma separated): ");
-        ArrayList<String> categories = readList("Animal categories (e.g. Bird,Mammal): ");
+        ArrayList<String> categories = readList("Animal categories (e.g. Bird,Mammal,Reptile): ");
         ArrayList<String> skills = readList("Skills (comma separated): ");
         int max = readInt("Max simultaneous incidents: ", 1, 20);
 
@@ -166,29 +166,87 @@ public class ConsoleMenu {
         coordinator.registerTeam(team);
         System.out.println("Team registered with id "+team.getId());
     }
+    private void generateReport() throws Exception {
+        ArrayList<Incident> completed = manager.getCompletedIncidents();
+        if (completed.isEmpty()) {
+            System.out.println("There are no completed incidents yet.");
+            return;
+        }
+
+        System.out.println("Completed incidents:");
+        for (Incident incident : completed) {
+            String reportInfo = "no report yet";
+            if (manager.hasReport(incident.getId())) {
+                reportInfo = "report already created";
+            }
+            System.out.printf("  %s | %s | %s | %s%n",
+                    incident.getId(), incident.getAnimalType(), incident.getLocation(), reportInfo);
+        }
+
+        String incidentId = readId("Incident ID to report on (e.g. I8): ", "I\\d+", "I8");
+        while (!isIncidentInList(completed, incidentId)) {
+            System.out.println("Please choose one of the completed incidents listed above.");
+            incidentId = readId("Incident ID to report on (e.g. I8): ", "I\\d+", "I8");
+        }
+
+        if (manager.hasReport(incidentId)) {
+            System.out.printf("A report for incident %s already exists.%n", incidentId);
+            return;
+        }
+
+        String path = manager.generateReport(incidentId);
+        System.out.printf("Report saved to: %s%n", path);
+    }
+
+    private boolean isIncidentInList(ArrayList<Incident> incidents, String incidentId) {
+        for (Incident incident : incidents) {
+            if (incident.getId().equals(incidentId)) {
+                return true;
+            }
+        }
+        return false;
+    }
 
     private void teamMenu() {
-        String teamId = readText("Enter your team ID: ");
-        boolean back = false;
+        String teamId = readId("Enter your team ID (e.g. T8): ", "T\\d+", "T8");
+        if (!manager.teamExists(teamId)) {
+            System.out.printf("Team %s does not exist.%n", teamId);
+            return;
+        }
 
+        boolean back = false;
         while (!back) {
             System.out.println();
             System.out.printf("--- Rescue Team %s ---%n", teamId);
+            showTeamIncidents(teamId);
             System.out.println("1. Update incident status");
             System.out.println("0. Back");
 
             int choice = readInt("Choose: ", 0, 1);
 
             if (choice == 1) {
-                updateStatus();
+                updateStatus(teamId);
             } else {
                 back = true;
             }
         }
     }
+    private void showTeamIncidents(String teamId) {
+        ArrayList<Incident> list = manager.getIncidentsForTeam(teamId);
+        if (list.isEmpty()) {
+            System.out.println("No incidents are assigned to your team.");
+            return;
+        }
 
-    private void updateStatus() {
-        String incidentId = readText("Incident ID: ");
+        System.out.println("Your incidents:");
+        for (Incident incident : list) {
+            System.out.printf("  %s | %s | %s | %s%n",
+                    incident.getId(), incident.getAnimalType(), incident.getLocation(), incident.getStatus());
+        }
+    }
+
+    private void updateStatus(String teamId) {
+        String incidentId = readId("Incident ID (e.g. I8): ", "I\\d+", "I8");
 
         System.out.println("New status:");
         System.out.println("1. IN_PROGRESS");
@@ -203,7 +261,7 @@ public class ConsoleMenu {
         }
 
         try {
-            manager.updateStatus(incidentId, status);
+            manager.updateStatus(teamId, incidentId, status);
             System.out.println("Status updated.");
         } catch (Exception e) {
             System.out.printf("Error: %s%n", e.getMessage());

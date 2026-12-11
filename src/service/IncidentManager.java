@@ -6,6 +6,7 @@ import model.*;
 
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -123,10 +124,81 @@ public class IncidentManager {
         return matcher.findTeams(incident, new ArrayList<>(teams.values()));
     }
 
-    public void updateStatus(String incidentId, IncidentStatus status){
-
+    public boolean teamExists(String teamId) {
+        return teams.containsKey(teamId);
     }
-    public void generateReport(){}
+
+    public ArrayList<Incident> getCompletedIncidents() {
+        ArrayList<Incident> list = new ArrayList<>();
+        for (Incident incident : incidents.values()) {
+            if (incident.getStatus() == IncidentStatus.COMPLETED) {
+                list.add(incident);
+            }
+        }
+        sortById(list);
+        return list;
+    }
+
+    public ArrayList<Incident> getIncidentsForTeam(String teamId) {
+        ArrayList<Incident> list = new ArrayList<>();
+        for (Incident incident : incidents.values()) {
+            if (incident.getAssignedTeamId().equals(teamId)) {
+                list.add(incident);
+            }
+        }
+        sortById(list);
+        return list;
+    }
+
+    private void sortById(ArrayList<Incident> list) {
+        list.sort(Comparator.comparingInt(i -> Integer.parseInt(i.getId().substring(1))));
+    }
+
+    public synchronized void updateStatus(String teamId, String incidentId, IncidentStatus newStatus)
+            throws IncidentNotFoundException {
+        Incident incident = incidents.get(incidentId);
+        if (incident == null) {
+            throw new IncidentNotFoundException(String.format("Incident %s does not exist.", incidentId));
+        }
+        if (!incident.getAssignedTeamId().equals(teamId)) {
+            throw new IllegalStateException("This incident is not assigned to your team.");
+        }
+
+        IncidentStatus current = incident.getStatus();
+        boolean allowed = (current == IncidentStatus.ASSIGNED && newStatus == IncidentStatus.IN_PROGRESS)
+                || (current == IncidentStatus.IN_PROGRESS && newStatus == IncidentStatus.COMPLETED);
+        if (!allowed) {
+            throw new IllegalStateException(
+                    String.format("Cannot change status from %s to %s.", current, newStatus));
+        }
+
+        incident.updateStatus(newStatus);
+        if (newStatus == IncidentStatus.COMPLETED) {
+            RescueTeam team = teams.get(teamId);
+            if (team != null) {
+                team.completeIncident();
+            }
+        }
+    }
+
+    public boolean hasReport(String incidentId) {
+        return fileManager.reportExists(incidentId);
+    }
+
+    // returns the path of the saved text file
+    public String generateReport(String incidentId) throws IncidentNotFoundException, IOException {
+        Incident incident = incidents.get(incidentId);
+        if (incident == null) {
+            throw new IncidentNotFoundException(String.format("Incident %s does not exist.", incidentId));
+        }
+        if (incident.getStatus() != IncidentStatus.COMPLETED) {
+            throw new IllegalStateException("Only completed incidents can have a report.");
+        }
+        if (fileManager.reportExists(incidentId)) {
+            throw new IllegalStateException("A report already exists for this incident.");
+        }
+        return fileManager.saveReport(incidentId, incident.toReportText()).toString();
+    }
 
     public void processReports(List<Report> reports) {
         List<Thread> threads = new ArrayList<>();

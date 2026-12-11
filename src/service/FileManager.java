@@ -52,9 +52,19 @@ public class FileManager {
         for (RescueTeam t : teams) all.add(t.toFileString());
         writeSafely(TEAMS, all);
     }
-    public void saveReport(String reportText)throws IOException{
-        String name = "report_" + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss")) + ".txt";
-        Files.writeString(REPORTS.resolve(name),reportText);
+    public boolean reportExists(String incidentId) {
+        return Files.exists(reportPath(incidentId));
+    }
+
+    public Path saveReport(String incidentId, String reportText) throws IOException {
+        Files.createDirectories(REPORTS);
+        Path file = reportPath(incidentId);
+        Files.writeString(file, reportText);
+        return file;
+    }
+
+    private Path reportPath(String incidentId) {
+        return REPORTS.resolve(String.format("report_%s.txt", incidentId));
     }
     private void writeSafely(Path file, ArrayList<String> lines) throws IOException {
         Path tmp = Paths.get(file + ".tmp");
