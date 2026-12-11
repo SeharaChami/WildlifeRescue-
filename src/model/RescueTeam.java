@@ -14,9 +14,18 @@ public class RescueTeam {
     private TeamStatus status = TeamStatus.AVAILABLE;
     private int maxSimulIncidents;
     private int currentWorkLoad;
+    private static int idCounter = 0;
 
-    public RescueTeam(String id, ArrayList<String> members, ArrayList<String> animalCategories, ArrayList<String> skills, int maxSimulIncidents) {
+    public RescueTeam( String id,ArrayList<String> members, ArrayList<String> animalCategories, ArrayList<String> skills, int maxSimulIncidents) {
         this.id = id;
+        this.members = members;
+        this.animalCategories = animalCategories;
+        this.skills = skills;
+        this.maxSimulIncidents = maxSimulIncidents;
+        updateCounter(id);
+    }
+    public RescueTeam(ArrayList<String> members, ArrayList<String> animalCategories, ArrayList<String> skills, int maxSimulIncidents) {
+        this.id = generateId();
         this.members = members;
         this.animalCategories = animalCategories;
         this.skills = skills;
@@ -24,19 +33,29 @@ public class RescueTeam {
     }
 
     public boolean canHandle(Incident incident) {
-        return false;
+        return isAvailable() && animalCategories.contains(incident.getAnimalType());
+
     }
 
     public boolean isAvailable() {
-        return false;
+        return status != TeamStatus.UNAVAILABLE && currentWorkLoad < maxSimulIncidents;
+
     }
 
     public void addIncident() {
-
+        currentWorkLoad++;
+        if (currentWorkLoad >= maxSimulIncidents) {
+            status = TeamStatus.ASSIGNED;
+        }
     }
 
     public void completeIncident() {
-
+        if (currentWorkLoad > 0) {
+            currentWorkLoad--;
+        }
+        if (status == TeamStatus.ASSIGNED) {
+            status = TeamStatus.AVAILABLE;
+        }
     }
 
     public int getCurrentWorkLoad() {
@@ -93,5 +112,19 @@ public class RescueTeam {
             }
         }
         return list;
+    }
+    private static synchronized String generateId() {
+        idCounter++;
+        return String.format("T%d", idCounter);
+    }
+    private static synchronized void updateCounter(String id) {
+        int number = Integer.parseInt(id.substring(1));
+        if (number > idCounter) {
+            idCounter = number;
+        }
+    }
+
+    public int getMaxSimulIncidents() {
+        return maxSimulIncidents;
     }
 }

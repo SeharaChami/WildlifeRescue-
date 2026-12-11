@@ -1,5 +1,7 @@
 import enums.AnimalCondition;
 import enums.IncidentStatus;
+import exception.IncidentNotFoundException;
+import exception.NoSuitableTeamException;
 import model.*;
 import service.IncidentManager;
 
@@ -115,31 +117,54 @@ public class ConsoleMenu {
                 System.out.println("  No matching teams.");
             } else {
                 for (RescueTeam team : teams) {
-                    System.out.printf("  Team %s (workload %d)%n",
+                    System.out.printf("  Team %s (workload %d out of "+team.getMaxSimulIncidents()+")%n",
                             team.getId(), team.getCurrentWorkLoad());
                 }
             }
         }
     }
+    private void assignTeam() throws Exception {
+        String incidentId = readId("Incident ID (e.g. I8): ", "I\\d+", "I8");
 
-    private void assignTeam() {
-        String incidentId = readText("Incident ID: ");
-        String teamId = readText("Team ID: ");
+        ArrayList<RescueTeam> suitable = manager.searchAvailableTeams(incidentId);
+        if (suitable.isEmpty()) {
+            System.out.println("No suitable teams are available for this incident.");
+            return;
+        }
+
+        System.out.println("Suitable teams (least busy first):");
+        for (RescueTeam team : suitable) {
+            System.out.printf("  %s - workload %d%n", team.getId(), team.getCurrentWorkLoad());
+        }
+
+        String teamId = readId("Team ID (e.g. T8): ", "T\\d+", "T8");
+        while (!isInList(suitable, teamId)) {
+            System.out.println("Please choose one of the teams listed above.");
+            teamId = readId("Team ID (e.g. T8): ", "T\\d+", "T8");
+        }
 
         manager.assignTeam(incidentId, teamId);
-        System.out.println("Team assigned.");
+        System.out.printf("Team %s assigned to incident %s.%n", teamId, incidentId);
+    }
+
+    private boolean isInList(ArrayList<RescueTeam> teams, String teamId) {
+        for (RescueTeam team : teams) {
+            if (team.getId().equals(teamId)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private void registerTeam() {
-        String teamId = readText("Team ID: ");
         ArrayList<String> members = readList("Members (comma separated): ");
         ArrayList<String> categories = readList("Animal categories (e.g. Bird,Mammal): ");
         ArrayList<String> skills = readList("Skills (comma separated): ");
         int max = readInt("Max simultaneous incidents: ", 1, 20);
 
-        RescueTeam team = new RescueTeam(teamId, members, categories, skills, max);
+        RescueTeam team = new RescueTeam( members, categories, skills, max);
         coordinator.registerTeam(team);
-        System.out.println("Team registered.");
+        System.out.println("Team registered with id "+team.getId());
     }
 
     private void teamMenu() {
@@ -275,6 +300,16 @@ public class ConsoleMenu {
             } catch (NumberFormatException e) {
             }
             System.out.printf("Enter a number from %d to %d.%n", min, max);
+        }
+    }
+    private String readId(String prompt, String pattern, String example) {
+        while (true) {
+            System.out.print(prompt);
+            String line = scanner.nextLine().trim().toUpperCase();
+            if (line.matches(pattern)) {
+                return line;
+            }
+            System.out.printf("Wrong format. Example: %s%n", example);
         }
     }
 

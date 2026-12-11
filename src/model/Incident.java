@@ -19,12 +19,12 @@ public class Incident {
     private IncidentStatus status = IncidentStatus.REPORTED;
     private RescueTeam assignedTeam;
     private String assignedTeamId = "";
-
-    // used only by fromFileString
+    private static int idCounter = 0;
     private Incident() {
     }
 
     public Incident(Report report) {
+        this.id = generateId();
         this.reporter = report.getReporter();
         this.animal = report.getAnimal();
         this.animalCount = report.getAnimalCount();
@@ -35,9 +35,8 @@ public class Incident {
     public String getId() {
         return id;
     }
-
-    public void setId(String id) {
-        this.id = id;
+    public String getAnimalType(){
+        return this.animal.getClass().getSimpleName();
     }
 
     public PriorityLevel getPriorityLevel() {
@@ -97,42 +96,53 @@ public class Incident {
     }
 
     public static Incident fromFileString(String line) {
-        // -1 keeps the empty last column (assignedTeamId) when there is no team
-        String[] p = line.split(",", -1);
+
+        String[] part = line.split(",", -1);
 
         Incident incident = new Incident();
-        incident.id = p[0];
-        incident.reporter = new Reporter(String.format("R-%s", p[0]), p[1], p[2]);
+        incident.id = part[0];
+        updateCounter(part[0]);
+        incident.reporter = new Reporter(String.format("R-%s", part[0]), part[1], part[2]);
 
-        String animalId = String.format("A-%s", p[0]);
-        AnimalCondition condition = AnimalCondition.valueOf(p[5]);
-        if (p[3].equals("Bird")) {
-            incident.animal = new Bird(animalId, p[4], condition);
-        } else if (p[3].equals("Mammal")) {
-            incident.animal = new Mammal(animalId, p[4], condition);
-        } else if (p[3].equals("Reptile")) {
-            incident.animal = new Reptile(animalId, p[4], condition);
+        String animalId = String.format("A-%s", part[0]);
+        AnimalCondition condition = AnimalCondition.valueOf(part[5]);
+        if (part[3].equals("Bird")) {
+            incident.animal = new Bird(animalId, part[4], condition);
+        } else if (part[3].equals("Mammal")) {
+            incident.animal = new Mammal(animalId, part[4], condition);
+        } else if (part[3].equals("Reptile")) {
+            incident.animal = new Reptile(animalId, part[4], condition);
         } else {
             throw new IllegalArgumentException("Unknown animal type");
         }
 
-        incident.animalCount = Integer.parseInt(p[6]);
-        incident.location = p[7];
-        incident.immediateDanger = Boolean.parseBoolean(p[8]);
+        incident.animalCount = Integer.parseInt(part[6]);
+        incident.location = part[7];
+        incident.immediateDanger = Boolean.parseBoolean(part[8]);
 
-        if (!p[9].isEmpty() && !p[9].equals("None")) {
-            for (String item : p[9].split(";")) {
+        if (!part[9].isEmpty() && !part[9].equals("None")) {
+            for (String item : part[9].split(";")) {
                 incident.specialRequirements.add(item);
             }
         }
 
-        incident.priorityScore = Integer.parseInt(p[10]);
-        if (!p[11].isEmpty()) {
-            incident.priorityLevel = PriorityLevel.valueOf(p[11]);
+        incident.priorityScore = Integer.parseInt(part[10]);
+        if (!part[11].isEmpty()) {
+            incident.priorityLevel = PriorityLevel.valueOf(part[11]);
         }
-        incident.status = IncidentStatus.valueOf(p[12]);
-        incident.assignedTeamId = p[13];
+        incident.status = IncidentStatus.valueOf(part[12]);
+        incident.assignedTeamId = part[13];
 
         return incident;
+    }
+    private static synchronized String generateId() {
+        idCounter++;
+        return String.format("I%d", idCounter);
+    }
+    private static synchronized void updateCounter(String id) {
+        int number = Integer.parseInt(id.substring(1));
+        if (number > idCounter) {
+            idCounter = number;
+        }
     }
 }

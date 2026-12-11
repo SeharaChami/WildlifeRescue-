@@ -1,6 +1,7 @@
 package exception;
 
 public class IncidentNotFoundException extends Exception{
-    public IncidentNotFoundException() {
+    public IncidentNotFoundException(String message) {
+        super(message);
     }
 }

@@ -1,5 +1,7 @@
 package model;
 
+import service.IncidentManager;
+
 import java.util.ArrayList;
 
 public class RescueCoordinator extends Person{
@@ -18,10 +20,6 @@ public class RescueCoordinator extends Person{
 
     public void assignTeam(String incidentId, String teamId){
 
-    }
-    public ArrayList<Incident> viewIncident(){
-
-        return null;
     }
     public String generateReport(){
 

@@ -1,5 +1,7 @@
 package service;
 import enums.IncidentStatus;
+import exception.IncidentNotFoundException;
+import exception.NoSuitableTeamException;
 import model.*;
 
 import java.io.IOException;
@@ -7,8 +9,13 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
+
+import static enums.PriorityLevel.*;
+
 public class IncidentManager {
-    private final Map<String, Incident> incidents = new ConcurrentHashMap<>();
+    private static final Map<String, Incident> incidents = new ConcurrentHashMap<>();
     private final Map<String, RescueTeam> teams = new ConcurrentHashMap<>();
     PriorityCalculator calculator = new PriorityCalculator();
     TeamMatcher matcher = new TeamMatcher();
@@ -37,7 +44,22 @@ public class IncidentManager {
         incidents.put(incident.getId(),incident);
     }
     public ArrayList<Incident> getIncidentByPriority(){
-        return null;
+        ArrayList<Incident> finalIncidents = new ArrayList<>();
+        ArrayList<Incident> critical = new ArrayList<>();
+        ArrayList<Incident> high = new ArrayList<>();
+        ArrayList<Incident> medium = new ArrayList<>();
+        ArrayList<Incident> low = new ArrayList<>();
+
+        for (Incident incident: incidents.values()){
+            if (incident.getPriorityLevel().equals(CRITICAL)) critical.add(incident);
+            else if (incident.getPriorityLevel().equals(HIGH)) high.add(incident);
+            else if (incident.getPriorityLevel().equals(MEDIUM)) medium.add(incident);
+            else if (incident.getPriorityLevel().equals(LOW)) low.add(incident);
+        }
+        finalIncidents = Stream.of(critical, high, medium,low)
+                .flatMap(List::stream)
+                .collect(Collectors.toCollection(ArrayList::new));
+        return finalIncidents;
     }
     public Map<String, ArrayList<RescueTeam>> SearchIncident() {
         Map<String, ArrayList<RescueTeam>> results = new ConcurrentHashMap<>();
@@ -68,9 +90,39 @@ public class IncidentManager {
         }
         waitFor(threads);
     }
-    public void assignTeam(String incidentId, String teamId){
+    public synchronized void assignTeam(String incidentId, String teamId) throws IncidentNotFoundException, NoSuitableTeamException {
+        Incident incident = incidents.get(incidentId);
+        if (incident == null) {
+            throw new IncidentNotFoundException(String.format("Incident %s does not exist.", incidentId));
+        }
 
+        RescueTeam team = teams.get(teamId);
+        if (team == null) {
+            throw new NoSuitableTeamException(String.format("Team %s does not exist.", teamId));
+        }
+
+        if (incident.getStatus() != IncidentStatus.REPORTED) {
+            throw new IllegalStateException("This incident already has a team.");
+        }
+
+        if (!team.canHandle(incident)) {
+            throw new NoSuitableTeamException("This team cannot handle this incident.");
+        }
+
+        incident.assignTeam(team);
+        team.addIncident();
     }
+    public ArrayList<RescueTeam> searchAvailableTeams(String incidentId) throws IncidentNotFoundException {
+        Incident incident = incidents.get(incidentId);
+        if (incident == null) {
+            throw new IncidentNotFoundException(String.format("Incident %s does not exist.", incidentId));
+        }
+        if (incident.getStatus() != IncidentStatus.REPORTED) {
+            throw new IllegalStateException("This incident already has a team.");
+        }
+        return matcher.findTeams(incident, new ArrayList<>(teams.values()));
+    }
+
     public void updateStatus(String incidentId, IncidentStatus status){
 
     }
