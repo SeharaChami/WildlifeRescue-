@@ -1,5 +1,6 @@
 package service;
 import enums.IncidentStatus;
+import enums.PriorityLevel;
 import exception.IncidentNotFoundException;
 import exception.NoSuitableTeamException;
 import model.*;
@@ -40,24 +41,38 @@ public class IncidentManager {
             }
         }
     }
-    public void reportIncident(Report report){
+    public String reportIncident(Report report) {
         Incident incident = new Incident(report);
-        incidents.put(incident.getId(),incident);
+        int score = calculator.priorityScore(incident);
+        incident.setPriority(score, calculator.categorise(score));
+        incidents.put(incident.getId(), incident);
+        saveAll();
+        return incident.getId();
     }
-    public ArrayList<Incident> getIncidentByPriority(){
+
+    public ArrayList<Incident> getIncidentByPriority() {
         ArrayList<Incident> finalIncidents = new ArrayList<>();
         ArrayList<Incident> critical = new ArrayList<>();
         ArrayList<Incident> high = new ArrayList<>();
         ArrayList<Incident> medium = new ArrayList<>();
         ArrayList<Incident> low = new ArrayList<>();
+        ArrayList<Incident> notAssessed = new ArrayList<>();
 
-        for (Incident incident: incidents.values()){
-            if (incident.getPriorityLevel().equals(CRITICAL)) critical.add(incident);
-            else if (incident.getPriorityLevel().equals(HIGH)) high.add(incident);
-            else if (incident.getPriorityLevel().equals(MEDIUM)) medium.add(incident);
-            else if (incident.getPriorityLevel().equals(LOW)) low.add(incident);
+        for (Incident incident : incidents.values()) {
+            if (incident.getPriorityLevel() == PriorityLevel.CRITICAL) critical.add(incident);
+            else if (incident.getPriorityLevel() == PriorityLevel.HIGH) high.add(incident);
+            else if (incident.getPriorityLevel() == PriorityLevel.MEDIUM) medium.add(incident);
+            else if (incident.getPriorityLevel() == PriorityLevel.LOW) low.add(incident);
+            else notAssessed.add(incident);
         }
-        finalIncidents = Stream.of(critical, high, medium,low)
+
+        sortById(critical);
+        sortById(high);
+        sortById(medium);
+        sortById(low);
+        sortById(notAssessed);
+
+        finalIncidents = Stream.of(critical, high, medium, low, notAssessed)
                 .flatMap(List::stream)
                 .collect(Collectors.toCollection(ArrayList::new));
         return finalIncidents;
@@ -112,6 +127,7 @@ public class IncidentManager {
 
         incident.assignTeam(team);
         team.addIncident();
+        saveAll();
     }
     public ArrayList<RescueTeam> searchAvailableTeams(String incidentId) throws IncidentNotFoundException {
         Incident incident = incidents.get(incidentId);
@@ -153,6 +169,19 @@ public class IncidentManager {
     private void sortById(ArrayList<Incident> list) {
         list.sort(Comparator.comparingInt(i -> Integer.parseInt(i.getId().substring(1))));
     }
+    public synchronized void saveAll() {
+        try {
+            ArrayList<Incident> incidentList = new ArrayList<>(incidents.values());
+            sortById(incidentList);
+            fileManager.saveIncidents(incidentList);
+
+            ArrayList<RescueTeam> teamList = new ArrayList<>(teams.values());
+            teamList.sort(Comparator.comparingInt(t -> Integer.parseInt(t.getId().substring(1))));
+            fileManager.saveTeams(teamList);
+        } catch (IOException e) {
+            System.out.printf("Could not save data: %s%n", e.getMessage());
+        }
+    }
 
     public synchronized void updateStatus(String teamId, String incidentId, IncidentStatus newStatus)
             throws IncidentNotFoundException {
@@ -179,13 +208,13 @@ public class IncidentManager {
                 team.completeIncident();
             }
         }
+        saveAll();
     }
 
     public boolean hasReport(String incidentId) {
         return fileManager.reportExists(incidentId);
     }
 
-    // returns the path of the saved text file
     public String generateReport(String incidentId) throws IncidentNotFoundException, IOException {
         Incident incident = incidents.get(incidentId);
         if (incident == null) {
@@ -217,4 +246,8 @@ public class IncidentManager {
         waitFor(threads);
     }
 
+    public void registerTeam(RescueTeam team) {
+        teams.put(team.getId(), team);
+        saveAll();
+    }
 }

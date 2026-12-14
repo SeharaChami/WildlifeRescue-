@@ -12,17 +12,8 @@ public class RescueCoordinator extends Person{
 
     @Override
     public String getRole() {
-        return null;
-    }
-    public void registerTeam(RescueTeam team){
-
+        return "Rescue coordinator";
     }
 
-    public void assignTeam(String incidentId, String teamId){
 
-    }
-    public String generateReport(){
-
-        return null;
-    }
 }

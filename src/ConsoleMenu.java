@@ -46,7 +46,7 @@ public class ConsoleMenu {
                 running = false;
             }
         }
-
+        manager.saveAll();
         System.out.println("Goodbye!");
     }
 
@@ -158,12 +158,18 @@ public class ConsoleMenu {
 
     private void registerTeam() {
         ArrayList<String> members = readList("Members (comma separated): ");
-        ArrayList<String> categories = readList("Animal categories (e.g. Bird,Mammal,Reptile): ");
+
+        ArrayList<String> categories = new ArrayList<>();
+        for (String c : readList("Animal categories (e.g. Bird,Mammal,Reptile): ")) {
+            String fixed = c.substring(0, 1).toUpperCase() + c.substring(1).toLowerCase();
+            categories.add(fixed);
+        }
         ArrayList<String> skills = readList("Skills (comma separated): ");
+
         int max = readInt("Max simultaneous incidents: ", 1, 20);
 
         RescueTeam team = new RescueTeam( members, categories, skills, max);
-        coordinator.registerTeam(team);
+        manager.registerTeam(team);
         System.out.println("Team registered with id "+team.getId());
     }
     private void generateReport() throws Exception {
@@ -275,19 +281,22 @@ public class ConsoleMenu {
             System.out.println();
             System.out.println("--- Reporter ---");
             System.out.println("1. Report an incident");
+            System.out.println("2. Report several incidents at once");
             System.out.println("0. Back");
 
-            int choice = readInt("Choose: ", 0, 1);
+            int choice = readInt("Choose: ", 0, 2);
 
             if (choice == 1) {
                 reportIncident();
+            } else if (choice == 2) {
+                reportSeveral();
             } else {
                 back = true;
             }
         }
     }
 
-    private void reportIncident() {
+    private Report readReport() {
         String name = readText("Your name: ");
         String contact = readText("Your contact number: ");
 
@@ -327,20 +336,38 @@ public class ConsoleMenu {
 
         try {
             Report report = new Report(reporter, animal, count, location, danger);
-            Incident incident = new Incident(report);
-            String incidentId = incident.getId();
+            String incidentId = manager.reportIncident(report);
             System.out.println("Incident reported. Please note your ID:");
             System.out.println(incidentId);
         } catch (Exception e) {
             System.out.printf("Could not report incident: %s%n", e.getMessage());
         }
+        return new Report(reporter, animal, count, location, danger);
     }
     private String readText(String prompt) {
         while (true) {
             System.out.print(prompt);
-            String line = scanner.nextLine().trim();
+            String line = scanner.nextLine().trim().replace(",", " ").replace(";", " ");
             if (!line.isEmpty()) {
                 return line;
+            }
+            System.out.println("This cannot be empty.");
+        }
+    }
+
+    private ArrayList<String> readList(String prompt) {
+        while (true) {
+            System.out.print(prompt);
+            String line = scanner.nextLine().trim();
+            ArrayList<String> list = new ArrayList<>();
+            for (String part : line.split(",")) {
+                String item = part.replace(";", " ").trim();
+                if (!item.isEmpty()) {
+                    list.add(item);
+                }
+            }
+            if (!list.isEmpty()) {
+                return list;
             }
             System.out.println("This cannot be empty.");
         }
@@ -384,13 +411,24 @@ public class ConsoleMenu {
             System.out.println("Please enter y or n.");
         }
     }
-
-    private ArrayList<String> readList(String prompt) {
-        String line = readText(prompt);
-        ArrayList<String> list = new ArrayList<>();
-        for (String part : line.split(",")) {
-            list.add(part.trim());
+    private void reportIncident() {
+        try {
+            String incidentId = manager.reportIncident(readReport());
+            System.out.println("Incident reported. Please note your ID:");
+            System.out.println(incidentId);
+        } catch (Exception e) {
+            System.out.printf("Could not report incident: %s%n", e.getMessage());
         }
-        return list;
     }
+
+    private void reportSeveral() {
+        int total = readInt("How many incidents? (2-5): ", 2, 5);
+        ArrayList<Report> reports = new ArrayList<>();
+        for (int i = 1; i <= total; i++) {
+            System.out.printf("--- Incident %d ---%n", i);
+            reports.add(readReport());
+        }
+        manager.processReports(reports);
+    }
+
 }

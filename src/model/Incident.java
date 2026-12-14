@@ -45,6 +45,18 @@ public class Incident {
         return priorityLevel;
     }
 
+    public boolean isImmediateDanger() {
+        return immediateDanger;
+    }
+
+    public Animal getAnimal() {
+        return animal;
+    }
+
+    public int getAnimalCount() {
+        return animalCount;
+    }
+
     public synchronized void setPriority(int score, PriorityLevel level) {
         this.priorityScore = score;
         this.priorityLevel = level;

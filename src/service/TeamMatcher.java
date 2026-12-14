@@ -8,6 +8,7 @@ import java.util.Comparator;
 
 public class TeamMatcher {
     public ArrayList<RescueTeam> findTeams(Incident incident, ArrayList<RescueTeam> teamList){
+
         ArrayList<RescueTeam> matches = new ArrayList<>();
         for (RescueTeam team : teamList) {
             if (team.canHandle(incident)) {
