@@ -194,7 +194,14 @@ public class IncidentManager {
         }
 
         IncidentStatus current = incident.getStatus();
-        boolean allowed = (current == IncidentStatus.ASSIGNED && newStatus == IncidentStatus.IN_PROGRESS)
+        if (current == IncidentStatus.COMPLETED) {
+            throw new IllegalStateException("This incident is already completed and cannot be changed.");
+        }
+        if (current == newStatus) {
+            throw new IllegalStateException(String.format("This incident is already %s.", current));
+        }
+        boolean allowed = (current == IncidentStatus.ASSIGNED
+                && (newStatus == IncidentStatus.IN_PROGRESS || newStatus == IncidentStatus.COMPLETED))
                 || (current == IncidentStatus.IN_PROGRESS && newStatus == IncidentStatus.COMPLETED);
         if (!allowed) {
             throw new IllegalStateException(
