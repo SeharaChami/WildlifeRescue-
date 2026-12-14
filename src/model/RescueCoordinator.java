@@ -14,6 +14,4 @@ public class RescueCoordinator extends Person{
     public String getRole() {
         return "Rescue coordinator";
     }
-
-
 }

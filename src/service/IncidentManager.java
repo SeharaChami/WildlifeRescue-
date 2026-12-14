@@ -14,14 +14,13 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
-import static enums.PriorityLevel.*;
-
 public class IncidentManager {
     private static final Map<String, Incident> incidents = new ConcurrentHashMap<>();
     private final Map<String, RescueTeam> teams = new ConcurrentHashMap<>();
     PriorityCalculator calculator = new PriorityCalculator();
     TeamMatcher matcher = new TeamMatcher();
     FileManager fileManager = new FileManager();
+
     public IncidentManager() throws IOException {
         ArrayList<Incident> existing= fileManager.loadIncidents();
         for (Incident incident : existing){

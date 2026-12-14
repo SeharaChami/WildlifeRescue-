@@ -334,14 +334,6 @@ public class ConsoleMenu {
         String location = readText("Location: ");
         boolean danger = readYesNo("Is there immediate danger? (y/n): ");
 
-        try {
-            Report report = new Report(reporter, animal, count, location, danger);
-            String incidentId = manager.reportIncident(report);
-            System.out.println("Incident reported. Please note your ID:");
-            System.out.println(incidentId);
-        } catch (Exception e) {
-            System.out.printf("Could not report incident: %s%n", e.getMessage());
-        }
         return new Report(reporter, animal, count, location, danger);
     }
     private String readText(String prompt) {
