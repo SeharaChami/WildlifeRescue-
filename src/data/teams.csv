@@ -1,8 +1,6 @@
 teamId,members,animalCategories,skills,equipment,status,maxSimultaneousIncidents,currentWorkload
-T1,Sam;Ann;Tom,Bird;Mammal,Climbing;First Aid,Ladder;Carrier,AVAILABLE,2,1
+T1,Sam;Ann;Tom,Bird;Mammal,Climbing;First Aid,Ladder;Carrier,ASSIGNED,2,2
 T2,Ben;Lily,Mammal;Reptile,Rope Rescue;First Aid,Rope;Carrier,ASSIGNED,1,1
-T3,Max;Zoe;Dan,Mammal;Bird,First Aid,Carrier,AVAILABLE,3,1
-T4,Rita;Joe,Reptile,Snake Handling,Tongs;Box,AVAILABLE,2,1
+T3,Max;Zoe;Dan,Mammal;Bird,First Aid,Carrier,ASSIGNED,3,3
+T4,Rita;Joe,Reptile,Snake Handling,Tongs;Box,ASSIGNED,2,2
 T5,Tim;Sue,Bird;Reptile;Mammal,Climbing;First Aid;Rope Rescue,Ladder;Rope;Carrier,UNAVAILABLE,2,0
-T6,0,Q,ww,,AVAILABLE,1,0
-T7,saja;sami,Bird,drons,,AVAILABLE,3,0

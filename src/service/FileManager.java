@@ -20,6 +20,9 @@ public class FileManager {
         ArrayList<Incident> list = new ArrayList<>();
         ArrayList<String> lines = (ArrayList<String>) Files.readAllLines(INCIDENTS);
         for (String line : lines.subList(1, lines.size())) {
+            if (line.isBlank()) {
+                continue;
+            }
             try {
                 list.add(Incident.fromFileString(line));
             }
@@ -34,6 +37,9 @@ public class FileManager {
         ArrayList<RescueTeam> list = new ArrayList<>();
         ArrayList<String> lines = (ArrayList<String>) Files.readAllLines(TEAMS);
         for (String line : lines.subList(1, lines.size())) {
+            if (line.isBlank()) {
+                continue;
+            }
             try { list.add(RescueTeam.fromFileString(line)); }
             catch (Exception e) { System.err.println("Skipped bad team line: " + line); }
         }

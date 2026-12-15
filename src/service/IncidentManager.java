@@ -6,10 +6,7 @@ import exception.NoSuitableTeamException;
 import model.*;
 
 import java.io.IOException;
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -93,7 +90,7 @@ public class IncidentManager {
         waitFor(threads);
         return results;
     }
-    public void assessAllPriorities() {
+    public void assessAllPriorities(List<Incident> toAssess) {
         List<Thread> threads = new ArrayList<>();
         for (Incident incident : incidents.values()) {
             Thread t = new Thread(() -> {
@@ -231,22 +228,35 @@ public class IncidentManager {
         }
         return fileManager.saveReport(incidentId, incident.toReportText()).toString();
     }
-
+    public ArrayList<Incident> getAllIncidents() {
+        ArrayList<Incident> list = new ArrayList<>(incidents.values());
+        sortById(list);
+        return list;
+    }
     public void processReports(List<Report> reports) {
+        List<String> createdIds = Collections.synchronizedList(new ArrayList<>());
         List<Thread> threads = new ArrayList<>();
         for (Report report : reports) {
             Thread t = new Thread(() -> {
                 try {
-                    reportIncident(report);
-                    System.out.println("Report saved as an incident");
+                    String id = reportIncident(report);
+                    createdIds.add(id);
+                    System.out.printf("Incident %s created%n", id);
                 } catch (Exception e) {
-                    System.out.println("Report rejected: " + e.getMessage());
+                    System.out.printf("Report rejected: %s%n", e.getMessage());
                 }
             });
             threads.add(t);
             t.start();
         }
         waitFor(threads);
+
+        List<Incident> created = new ArrayList<>();
+        for (String id : createdIds) {
+            created.add(incidents.get(id));
+        }
+        assessAllPriorities(created);
+        saveAll();
     }
 
     public void registerTeam(RescueTeam team) {

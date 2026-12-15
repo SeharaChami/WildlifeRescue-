@@ -172,7 +172,7 @@ public class ConsoleMenu {
         System.out.println("Team registered with id "+team.getId());
     }
     private void generateReport() throws Exception {
-        ArrayList<Incident> all = manager.getIncidentByPriority();
+        ArrayList<Incident> all = manager.getAllIncidents();
         if (all.isEmpty()) {
             System.out.println("There are no incidents yet.");
             return;
@@ -203,6 +203,7 @@ public class ConsoleMenu {
         String path = manager.generateReport(incidentId);
         System.out.printf("Report saved to: %s%n", path);
     }
+
 
     private boolean isIncidentInList(ArrayList<Incident> incidents, String incidentId) {
         for (Incident incident : incidents) {
