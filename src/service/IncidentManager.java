@@ -226,9 +226,6 @@ public class IncidentManager {
         if (incident == null) {
             throw new IncidentNotFoundException(String.format("Incident %s does not exist.", incidentId));
         }
-        if (incident.getStatus() != IncidentStatus.COMPLETED) {
-            throw new IllegalStateException("Only completed incidents can have a report.");
-        }
         if (fileManager.reportExists(incidentId)) {
             throw new IllegalStateException("A report already exists for this incident.");
         }

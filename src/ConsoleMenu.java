@@ -76,7 +76,6 @@ public class ConsoleMenu {
                     registerTeam();
                 } else if (choice == 5) {
                     generateReport();
-                    System.out.println("Report generated.");
                 } else {
                     back = true;
                 }
@@ -173,25 +172,26 @@ public class ConsoleMenu {
         System.out.println("Team registered with id "+team.getId());
     }
     private void generateReport() throws Exception {
-        ArrayList<Incident> completed = manager.getCompletedIncidents();
-        if (completed.isEmpty()) {
-            System.out.println("There are no completed incidents yet.");
+        ArrayList<Incident> all = manager.getIncidentByPriority();
+        if (all.isEmpty()) {
+            System.out.println("There are no incidents yet.");
             return;
         }
 
-        System.out.println("Completed incidents:");
-        for (Incident incident : completed) {
+        System.out.println("Incidents:");
+        for (Incident incident : all) {
             String reportInfo = "no report yet";
             if (manager.hasReport(incident.getId())) {
                 reportInfo = "report already created";
             }
-            System.out.printf("  %s | %s | %s | %s%n",
-                    incident.getId(), incident.getAnimalType(), incident.getLocation(), reportInfo);
+            System.out.printf("  %s | %s | %s | %s | %s%n",
+                    incident.getId(), incident.getAnimalType(), incident.getLocation(),
+                    incident.getStatus(), reportInfo);
         }
 
         String incidentId = readId("Incident ID to report on (e.g. I8): ", "I\\d+", "I8");
-        while (!isIncidentInList(completed, incidentId)) {
-            System.out.println("Please choose one of the completed incidents listed above.");
+        while (!isIncidentInList(all, incidentId)) {
+            System.out.println("Please choose one of the incidents listed above.");
             incidentId = readId("Incident ID to report on (e.g. I8): ", "I\\d+", "I8");
         }
 
